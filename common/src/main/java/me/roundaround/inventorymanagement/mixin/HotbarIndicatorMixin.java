@@ -25,10 +25,16 @@ public abstract class HotbarIndicatorMixin {
   private static final int INVENTORYMANAGEMENT$SWAP_MARKER_OUTLINE = 0x66000000;
 
   @Shadow
+  protected int leftPos;
+
+  @Shadow
+  protected int topPos;
+
+  @Shadow
   public abstract AbstractContainerMenu getMenu();
 
-  @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("HEAD"))
-  private void insertSelectedRowIndicator(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+  @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("HEAD"))
+  private void insertSelectedRowIndicator(GuiGraphicsExtractor graphics, CallbackInfo ci) {
     int row = HotbarSwapClient.getSwappedRow();
     if (row == 0) {
       return;
@@ -46,8 +52,10 @@ public abstract class HotbarIndicatorMixin {
       }
 
       // Small marker in the gutter just left of the leftmost slot of the swapped row.
-      graphics.outline(slot.x - 5, slot.y - 1, 4, 18, INVENTORYMANAGEMENT$SWAP_MARKER_OUTLINE);
-      graphics.fill(slot.x - 4, slot.y, slot.x - 2, slot.y + 16, INVENTORYMANAGEMENT$SWAP_MARKER);
+      int x = this.leftPos + slot.x;
+      int y = this.topPos + slot.y;
+      graphics.outline(x - 5, y - 1, 4, 18, INVENTORYMANAGEMENT$SWAP_MARKER_OUTLINE);
+      graphics.fill(x - 4, y, x - 2, y + 16, INVENTORYMANAGEMENT$SWAP_MARKER);
       break;
     }
   }

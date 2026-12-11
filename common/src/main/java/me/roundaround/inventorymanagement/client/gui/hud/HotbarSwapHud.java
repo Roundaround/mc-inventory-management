@@ -2,7 +2,6 @@ package me.roundaround.inventorymanagement.client.gui.hud;
 
 import me.roundaround.inventorymanagement.client.HotbarSwapClient;
 import me.roundaround.inventorymanagement.config.InventoryManagementConfig;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -26,7 +25,7 @@ public final class HotbarSwapHud {
   private HotbarSwapHud() {
   }
 
-  public static void render(GuiGraphicsExtractor graphics, DeltaTracker delta) {
+  public static void render(GuiGraphicsExtractor graphics) {
     int row = HotbarSwapClient.getSwappedRow();
     if (row == 0) {
       return;

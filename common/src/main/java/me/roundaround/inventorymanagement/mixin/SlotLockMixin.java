@@ -1,6 +1,5 @@
 package me.roundaround.inventorymanagement.mixin;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import me.roundaround.allay.api.MixinEnv;
 import me.roundaround.inventorymanagement.client.InventoryManagementKeyMappings;
 import me.roundaround.inventorymanagement.config.InventoryManagementConfig;
@@ -8,31 +7,32 @@ import me.roundaround.inventorymanagement.config.LockedSlotDisplay;
 import me.roundaround.inventorymanagement.inventory.IgnoredSlots;
 import me.roundaround.trove.client.KeyBindings;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
+import net.minecraft.client.gui.screens.inventory.tooltip.BelowOrAboveWidgetTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@Mixin(AbstractContainerScreen.class)
+@Mixin(SlotWidget.class)
 @MixinEnv(MixinEnv.Env.CLIENT)
-public abstract class SlotLockMixin {
+public abstract class SlotLockMixin extends AbstractWidget {
   @Unique
   private static final int INV_MGMT$LOCK_BG_TINT = 0x50000000;
 
@@ -44,74 +44,45 @@ public abstract class SlotLockMixin {
       "inventorymanagement.tooltip.slot_locked");
 
   @Shadow
-  @Nullable
-  protected Slot hoveredSlot;
+  @Final
+  private Slot slot;
 
   @Shadow
-  public abstract AbstractContainerMenu getMenu();
+  @Final
+  private SlotWidget.TooltipProvider tooltipProvider;
 
   @Shadow
-  protected abstract List<Component> getTooltipFromContainerItem(ItemStack itemStack);
+  @Final
+  protected Minecraft minecraft;
 
-  @Inject(
-      method = "mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z", at = @At("HEAD"), cancellable = true
-  )
-  private void invMgmt$toggleLockOnCtrlClick(
-      MouseButtonEvent event,
-      boolean doubleClick,
-      CallbackInfoReturnable<Boolean> cir
-  ) {
-    if (!InventoryManagementConfig.getInstance().isSlotLockingEnabled()) {
-      return;
-    }
-    if (!Minecraft.getInstance().hasControlDown()) {
-      return;
-    }
-    if (event.button() != InputConstants.MOUSE_BUTTON_LEFT && event.button() != InputConstants.MOUSE_BUTTON_RIGHT) {
-      return;
-    }
-
-    Slot slot = this.hoveredSlot;
-    if (slot == null || !(slot.container instanceof Inventory)) {
-      return;
-    }
-
-    int index = slot.getContainerSlot();
-    if (!IgnoredSlots.isLockable(index)) {
-      return;
-    }
-
-    InventoryManagementConfig.getInstance().toggleLockedPlayerSlot(index);
-    cir.setReturnValue(true);
+  private SlotLockMixin(int x, int y, int width, int height, Component message) {
+    super(x, y, width, height, message);
   }
 
   /**
-   * Before slot contents are drawn, mark each locked player slot with a darkened background and a
-   * border so the marker renders <em>underneath</em> the item. Injected at the head of
-   * {@code extractSlots}, where the {@code translate(leftPos, topPos)} pushed by {@code extractContents}
-   * is still active, so coordinates are slot-local. Slots are 18x18: a 16x16 item area at
-   * {@code slot.x/slot.y} with a 1px surrounding gutter.
+   * Mark a locked player slot with a darkened background and a border, after the hover highlight's back layer and
+   * before the item, so the marker renders <em>underneath</em> the item. The widget is the slot's full 18x18 cell: a
+   * 16x16 item area with a 1px surrounding gutter.
    */
-  @Inject(method = "extractSlots(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V", at = @At("HEAD"))
-  private void invMgmt$renderLockMarkers(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
-    List<Integer> locked = InventoryManagementConfig.getInstance().getLockedPlayerSlots();
-    if (locked.isEmpty() || !invMgmt$shouldRenderLockMarkers()) {
+  @Inject(
+      method = "extractWidgetRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At(
+      value = "INVOKE",
+      target = "Lnet/minecraft/client/gui/components/inventory/SlotWidget;extractSlotHighlight(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/resources/Identifier;)V",
+      ordinal = 0,
+      shift = At.Shift.AFTER
+  )
+  )
+  private void invMgmt$renderLockMarker(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    if (!invMgmt$shouldRenderLockMarkers() || !this.invMgmt$isLocked()) {
       return;
     }
 
-    for (Slot slot : this.getMenu().slots) {
-      if (!slot.isActive() || !(slot.container instanceof Inventory)) {
-        continue;
-      }
-      if (!locked.contains(slot.getContainerSlot())) {
-        continue;
-      }
-
-      // Darken the 16x16 item background; shows through transparent item pixels and on empty slots.
-      graphics.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, INV_MGMT$LOCK_BG_TINT);
-      // Frame the full 18x18 cell; the 1px gutter ring stays visible even under a full-bleed item.
-      graphics.outline(slot.x - 1, slot.y - 1, 18, 18, INV_MGMT$LOCK_BORDER);
-    }
+    int x = this.getX();
+    int y = this.getY();
+    // Darken the 16x16 item background; shows through transparent item pixels and on empty slots.
+    graphics.fill(x + 1, y + 1, x + 17, y + 17, INV_MGMT$LOCK_BG_TINT);
+    // Frame the full 18x18 cell; the 1px gutter ring stays visible even under a full-bleed item.
+    graphics.outline(x, y, 18, 18, INV_MGMT$LOCK_BORDER);
   }
 
   /**
@@ -133,36 +104,54 @@ public abstract class SlotLockMixin {
   }
 
   /**
-   * When a locked player slot is hovered, queue a tooltip that appends the lock line below the item's
-   * normal lines (or shows just the lock line for an empty slot), then cancel the vanilla tooltip so it
-   * does not also fire. Queued before vanilla runs ({@code extractTooltip} is called after
-   * {@code extractContents} in {@code extractRenderState}), so it becomes the frame's deferred tooltip.
+   * When a locked player slot shows its tooltip, show the slot's normal tooltip with the lock line appended below
+   * it instead, or just the lock line for an empty slot or while an item is carried.
    */
   @Inject(
-      method = "extractTooltip(Lnet/minecraft/client/gui/GuiGraphicsExtractor;II)V",
+      method = "extractTooltipForNextRenderPass(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V",
       at = @At("HEAD"),
       cancellable = true
   )
-  private void invMgmt$appendLockTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
-    if (!InventoryManagementConfig.getInstance().isSlotLockingEnabled()) {
+  private void invMgmt$appendLockTooltip(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    if (!InventoryManagementConfig.getInstance().isSlotLockingEnabled() || !this.slot.isActive() ||
+        !this.invMgmt$isLocked()) {
       return;
     }
-    Slot slot = this.hoveredSlot;
-    if (slot == null || !(slot.container instanceof Inventory) || !IgnoredSlots.isLockable(slot.getContainerSlot())) {
-      return;
-    }
-    if (!InventoryManagementConfig.getInstance().getLockedPlayerSlots().contains(slot.getContainerSlot())) {
-      return;
-    }
-
-    Font font = Minecraft.getInstance().font;
-    List<Component> lines = new ArrayList<>();
-    if (slot.hasItem() && this.getMenu().getCarried().isEmpty()) {
-      lines.addAll(this.getTooltipFromContainerItem(slot.getItem()));
-    }
-    lines.add(INV_MGMT$LOCK_TOOLTIP);
-
-    graphics.setTooltipForNextFrame(font, lines, Optional.empty(), mouseX, mouseY);
     ci.cancel();
+
+    boolean keyboardFocused = this.isFocused() && this.minecraft.getLastInputType().isKeyboard();
+    if (!this.isHovered() && !keyboardFocused) {
+      return;
+    }
+
+    Tooltip itemTooltip = this.slot.hasItem() && this.minecraft.player.containerMenu.getCarried().isEmpty() ?
+        this.tooltipProvider.forSlot(this.slot) :
+        null;
+    List<FormattedCharSequence> lines = new ArrayList<>();
+    if (itemTooltip != null) {
+      lines.addAll(itemTooltip.toCharSequence(this.minecraft));
+    }
+    lines.add(INV_MGMT$LOCK_TOOLTIP.getVisualOrderText());
+
+    ClientTooltipPositioner positioner = this.isHovered() ?
+        DefaultTooltipPositioner.INSTANCE :
+        new BelowOrAboveWidgetTooltipPositioner(this.getRectangle());
+    graphics.setTooltipForNextFrame(
+        this.minecraft.font,
+        lines,
+        itemTooltip == null ? Optional.empty() : itemTooltip.component(),
+        positioner,
+        graphics.mouseX(),
+        graphics.mouseY(),
+        this.isFocused(),
+        itemTooltip == null ? null : itemTooltip.style(),
+        itemTooltip == null ? 0 : itemTooltip.linesBeforeExtraSpace(this.minecraft)
+    );
+  }
+
+  @Unique
+  private boolean invMgmt$isLocked() {
+    return this.slot.container instanceof Inventory && IgnoredSlots.isLockable(this.slot.getContainerSlot()) &&
+        InventoryManagementConfig.getInstance().getLockedPlayerSlots().contains(this.slot.getContainerSlot());
   }
 }

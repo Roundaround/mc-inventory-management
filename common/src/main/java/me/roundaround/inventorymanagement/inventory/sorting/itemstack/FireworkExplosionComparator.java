@@ -14,6 +14,9 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class FireworkExplosionComparator extends CachingComparatorImpl<ItemStack,
     FireworkExplosionComparator.ExplosionSummary> {
@@ -30,6 +33,9 @@ public class FireworkExplosionComparator extends CachingComparatorImpl<ItemStack
                                  int effects,
                                  List<String> colors,
                                  List<String> fades) implements Comparable<ExplosionSummary> {
+    private static final Map<Integer, DyeColor> DYES_BY_FIREWORK_TINT = DyeColor.VALUES.stream()
+        .collect(Collectors.toMap(FireworkExplosion::defaultFireworkTint, Function.identity()));
+
     private static Comparator<ExplosionSummary> comparator;
 
     public static ExplosionSummary of(ItemStack stack) {
@@ -77,7 +83,7 @@ public class FireworkExplosionComparator extends CachingComparatorImpl<ItemStack
 
     public static List<String> getColorNames(Language language, IntList colors) {
       return List.copyOf(colors).stream().map((fireworkColor) -> {
-        DyeColor dyeColor = DyeColor.byFireworkColor(fireworkColor);
+        DyeColor dyeColor = DYES_BY_FIREWORK_TINT.get(fireworkColor);
         if (dyeColor == null) {
           return Integer.toString(fireworkColor);
         }

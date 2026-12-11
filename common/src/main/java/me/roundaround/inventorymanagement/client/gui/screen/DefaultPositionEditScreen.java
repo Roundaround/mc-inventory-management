@@ -13,7 +13,7 @@ import me.roundaround.trove.client.gui.widget.config.SubScreenControl;
 import me.roundaround.trove.config.option.PositionConfigOption;
 import me.roundaround.trove.config.value.Position;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
@@ -53,7 +53,13 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
     Position offset = this.getOption().getPendingValue();
 
     Container containerInventory = new SimpleContainer(27);
-    Slot containerSlot = new Slot(containerInventory, 8, BACKGROUND_WIDTH - 16 - 4, 6 + this.font.lineHeight + 3);
+    Slot containerSlot = new Slot(
+        containerInventory,
+        8,
+        BACKGROUND_WIDTH - 16 - 4,
+        6 + this.font.lineHeight + 3,
+        Slot.Section.CONTAINER
+    );
     int index = 0;
 
     if (config.showSort.getValue()) {
@@ -89,7 +95,8 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
         playerInventory,
         8,
         BACKGROUND_WIDTH - 16 - 4,
-        BACKGROUND_HEIGHT - 94 + this.font.lineHeight + 2
+        BACKGROUND_HEIGHT - 94 + this.font.lineHeight + 2,
+        Slot.Section.INVENTORY
     );
     index = 0;
 
@@ -150,11 +157,11 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
   }
 
   @Override
-  public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-    super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+  public void extractRenderState(@NotNull GuiGraphicsExtractor graphics) {
+    super.extractRenderState(graphics);
 
-    this.containerButtons.forEach((button) -> button.extractRenderState(graphics, mouseX, mouseY, partialTicks));
-    this.playerButtons.forEach((button) -> button.extractRenderState(graphics, mouseX, mouseY, partialTicks));
+    this.containerButtons.forEach((button) -> button.extractRenderState(graphics));
+    this.playerButtons.forEach((button) -> button.extractRenderState(graphics));
 
     graphics.text(
         this.font,
@@ -166,9 +173,9 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
   }
 
   @Override
-  public void extractBackground(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+  public void extractBackground(@NotNull GuiGraphicsExtractor graphics) {
     if (this.minecraft.level == null) {
-      this.extractPanorama(graphics, delta);
+      this.extractPanorama(graphics);
     }
 
     this.extractBlurredBackground(graphics);
@@ -177,7 +184,7 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
     int x = (this.width - BACKGROUND_WIDTH) / 2;
     int y = (this.height - BACKGROUND_HEIGHT) / 2;
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         BACKGROUND_TEXTURE,
         x,
         y,
@@ -189,7 +196,7 @@ public class DefaultPositionEditScreen extends PositionEditScreen implements Scr
         256
     );
     graphics.blit(
-        RenderPipelines.GUI_TEXTURED,
+        GuiPipeline.TEXTURED,
         BACKGROUND_TEXTURE,
         x,
         y + 3 * 18 + 17,

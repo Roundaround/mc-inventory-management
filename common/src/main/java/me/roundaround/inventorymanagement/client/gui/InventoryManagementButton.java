@@ -7,11 +7,11 @@ import me.roundaround.inventorymanagement.mixin.ScreenAccessor;
 import me.roundaround.trove.client.gui.util.GuiUtil;
 import me.roundaround.trove.config.value.Position;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.Container;
@@ -97,12 +97,12 @@ public abstract class InventoryManagementButton extends Button {
   }
 
   @Override
-  public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+  public void extractContents(GuiGraphicsExtractor graphics) {
     this.setX(this.positioner.getX() + this.positioner.getBackgroundWidth() + this.offset.x());
     this.setY(this.positioner.getY() + this.referenceSlot.y + this.offset.y());
 
-    Identifier texture = this.textures.get(this.isActive(), this.isHoveredOrFocused());
-    graphics.blitSprite(RenderPipelines.GUI_TEXTURED, texture, this.getX(), this.getY(), this.width, this.height);
+    Identifier texture = this.textures.get(this.isActive(), this.isHighlighted());
+    graphics.blitSprite(GuiPipeline.TEXTURED, texture, this.getX(), this.getY(), this.width, this.height);
   }
 
   public void clearSelected() {

@@ -115,18 +115,18 @@ public class PerScreenPositionEditScreen extends AnywherePositionEditScreen {
   }
 
   @Override
-  public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
+  public void extractRenderState(GuiGraphicsExtractor context) {
     context.nextStratum();
-    this.anywhereParent.extractBackground(context, mouseX, mouseY, delta);
+    this.anywhereParent.extractBackground(context);
     context.nextStratum();
-    this.anywhereParent.extractRenderState(context, mouseX, mouseY, delta);
+    this.anywhereParent.extractRenderState(context);
     context.nextStratum();
 
-    super.extractRenderState(context, mouseX, mouseY, delta);
+    super.extractRenderState(context);
 
     this.buttons.forEach((button) -> {
       button.clearSelected();
-      button.extractRenderState(context, mouseX, mouseY, delta);
+      button.extractRenderState(context);
     });
     context.text(
         this.font,

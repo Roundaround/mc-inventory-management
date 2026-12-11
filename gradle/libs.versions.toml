@@ -1,5 +1,5 @@
 [versions]
-trove = "1.7.2+26.3"
+trove = "1.9.0+26.4"
 
 [libraries]
 trove-bom = { module = "me.roundaround:trove-bom", version.ref = "trove" }

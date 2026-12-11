@@ -425,8 +425,8 @@ public class InventoryManagementConfig extends ModConfigImpl implements GameScop
   /**
    * Whether the Locked Slots feature is active, guarded against pre-init access (returns the default,
    * {@code true}, before the config is initialized). The single gate for every locked-slot behavior:
-   * the Ctrl+click toggle and marker/tooltip rendering in {@code SlotLockMixin}, and the wire mask
-   * built in {@code ClientNetworking}. When false, stored locks are untouched but inert.
+   * the Ctrl+click toggle in {@code SlotLockToggleMixin}, marker/tooltip rendering in {@code SlotLockMixin},
+   * and the wire mask built in {@code ClientNetworking}. When false, stored locks are untouched but inert.
    */
   public boolean isSlotLockingEnabled() {
     return !this.isInitialized() || this.enableSlotLocking == null || this.enableSlotLocking.getValue();
