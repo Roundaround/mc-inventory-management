@@ -3,7 +3,16 @@ plugins {
 }
 
 repositories {
-  mavenLocal()
+  exclusiveContent {
+    forRepositories(
+      mavenLocal(),
+      maven {
+        name = "RoundaroundMaven"
+        url = uri("https://maven.rnda.dev/releases/")
+      }
+    )
+    filter { includeModuleByRegex("me\\.roundaround", "allay|trove(-.+)?") }
+  }
 }
 
 allay {
